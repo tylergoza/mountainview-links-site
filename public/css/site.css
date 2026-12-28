@@ -1,0 +1,78 @@
+/* Colors and fonts come from church_design/guide.md. */
+@font-face { font-family: "Playfair Display"; src: url("../fonts/PlayfairDisplay.woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("../fonts/Lato-Regular.woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("../fonts/Lato-Bold.woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --cream: #faf6ec;
+  --sand: #e6deca;
+  --deep-green: #1d4024;
+  --font: Lato, Carlito, Arial, sans-serif;
+  --display: "Playfair Display", Georgia, serif;
+  --gutter: 20px;
+  color-scheme: only light;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--deep-green); -webkit-text-size-adjust: 100%; }
+body { font: 400 1.0625rem/1.45 var(--font); color: var(--cream); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.wrap { width: 100%; max-width: 1040px; margin-inline: auto; padding-inline: var(--gutter); }
+
+/* The scene: the logo on the left, the cross on the right */
+.hero {
+  min-height: max(408px, 84vw); /* grows with the width, so the top of the cross is never cropped */
+  --scene: url("../images/scene-tall.svg") right bottom / cover no-repeat;
+  /* A green edge over the scene hides the join with the page; cream shows while the scene loads */
+  background: linear-gradient(transparent calc(100% - 2px), var(--deep-green) 0), var(--scene),
+    linear-gradient(var(--cream) calc(100% - 8px), var(--deep-green) 0);
+  color: var(--deep-green);
+}
+.hero .wrap { padding-top: 84px; }
+.logo { line-height: 0; }
+.logo img { width: min(48vw, 300px, 100vw - 166px); height: auto; }
+
+/* The links */
+main { display: grid; gap: 36px; padding-block: 4px 40px; }
+h2 { font: 700 1.5rem/1.2 var(--display); margin-bottom: 14px; }
+ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.links a {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: 60px; padding: 10px 18px;
+  border-radius: 6px; background: var(--cream); color: var(--deep-green);
+  font-weight: 700; font-size: 1.125rem; line-height: 1.25; text-decoration: none;
+  transition: filter .2s, opacity .2s, background-color .2s;
+}
+.links small { font-weight: 400; font-size: .9375rem; color: #565557; }
+.links a:hover { background: #fff; }
+.links .first { min-height: 76px; font-size: 1.375rem; }
+.pair { grid-template-columns: 1fr 1fr; }
+
+summary { margin-top: 10px; min-height: 48px; padding: 12px 18px; border: 1px solid #7f9a80; border-radius: 6px; font-weight: 700; cursor: pointer; }
+summary:hover { border-color: var(--cream); }
+.more { padding-top: 6px; gap: 0; }
+.more a { display: block; padding: 11px 18px; text-underline-offset: 3px; text-decoration-color: #7f9a80; }
+.more a:hover { text-decoration-color: currentColor; }
+
+footer { padding-block: 32px 40px; border-top: 1px solid #456348; }
+footer p { color: var(--sand); font-size: .9375rem; }
+
+/* The link you're on stays sharp and the rest go soft */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .links:hover a:not(:hover, :focus-visible) { filter: blur(1px); opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) { .links a { transition: none; } }
+
+@media (min-width: 560px) {
+  .hero { min-height: 408px; --scene: url("../images/scene-wide.svg") center bottom / cover no-repeat; }
+}
+
+@media (min-width: 760px) {
+  :root { --gutter: 32px; }
+  .hero { min-height: max(480px, 31vw); }
+  .hero .wrap { padding-top: 88px; }
+  .logo img { width: 380px; }
+  main { grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; padding-top: 16px; }
+}

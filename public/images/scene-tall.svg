@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900">
+  <!-- Colors from church_design. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfaf2"/><stop offset=".4" stop-color="#faf6ec"/><stop offset=".68" stop-color="#f1d3a6"/><stop offset="1" stop-color="#e2a868"/></linearGradient>
+    <radialGradient id="light"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="s1" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="s2" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="s3" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="s4" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <rect width="900" height="900" fill="url(#sky)"/>
+  <circle cx="690" cy="354" r="540" fill="url(#light)"/>
+  <polygon points="-200,594 72,540 180,630 324,513 369,540 495,630 702,540 837,450 918,540 1100,576 1100,1100 -200,1100" fill="#a9aa98" opacity=".75" filter="url(#s1)" transform="translate(0 105)"/>
+  <polygon points="-200,702 108,639 270,729 423,630 468,657 594,738 810,666 1100,720 1100,1100 -200,1100" fill="#7c8b69" opacity=".9" filter="url(#s2)"/>
+  <path d="M676 210h28v88h70v28h-70V600h-28V326h-70v-28h70z" fill="#382211"/>
+  <polygon points="290,844 519,659 559,679 680,572 690,570 764,635 785,617 926,737 935,738 962,717 1110,847 1300,1100 -200,1100" fill="#4a643a" filter="url(#s3)"/>
+  <path d="M-200 837Q450 810 1100 828V1100H-200z" fill="#1d4024" filter="url(#s4)"/>
+  <rect y="886" width="900" height="16" fill="#1d4024"/>
+</svg>
