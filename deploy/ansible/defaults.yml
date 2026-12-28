@@ -1,0 +1,32 @@
+# Defaults for every setting. Override any of them in vars.yml (gitignored;
+# start from vars.example.yml), which is loaded after this file.
+
+# DigitalOcean API token, from the environment so it never lands in a file.
+do_token: "{{ lookup('env', 'DIGITALOCEAN_TOKEN') }}"
+# Team the token must belong to, so a run can't touch the wrong account. Empty skips the check.
+do_team: ""
+
+# The page's address and the DigitalOcean domain it's in. Set both in vars.yml.
+site_domain: ""
+dns_zone: ""
+
+# Old addresses to redirect to site_domain. Add one only once its DNS points at
+# the edge box: before that Caddy can't get its certificate and keeps retrying.
+old_domains: []
+
+edge_tag: edge
+site_dir: /var/www/links
+keep_releases: 3
+
+# Key Ansible connects with. Empty means your normal ssh setup.
+ssh_private_key_file: ""
+# Agent holding that key, if not the one ~/.ssh/config picks.
+ssh_identity_agent: ""
+
+do_headers:
+  Authorization: "Bearer {{ do_token }}"
+  Content-Type: application/json
+root_ssh_args: >-
+  -o StrictHostKeyChecking=accept-new
+  {{- ' -o IdentitiesOnly=yes' if ssh_private_key_file else '' }}
+  {{- (' -o IdentityAgent=' ~ ssh_identity_agent) if ssh_identity_agent else '' }}

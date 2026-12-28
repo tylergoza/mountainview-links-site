@@ -13,6 +13,25 @@ To see it: `python3 -m http.server --directory public 8765`, then open http://lo
 The page still links to the old website for live streaming, listening live and "Our website". Change those
 three before the Wix site is turned off.
 
-Today's address is links.mountainviewbaptistchurch.org (a DigitalOcean app). It is moving to
-links.mountainviewbaptist.church: when it does, change the address in the `canonical` and `og:` tags in
-`public/index.html`.
+## Where it runs
+
+Two copies, on purpose, until the old address moves:
+
+| Address | Served by | Updated by |
+|---|---|---|
+| links.mountainviewbaptist.church | The church's edge box: Caddy, from `/var/www/links/current` | `with-do-church make deploy` |
+| links.mountainviewbaptistchurch.org | A DigitalOcean static app | Every push to `main` |
+
+After a change to the page: commit, push, then `make deploy`. Only committed files are deployed. The new website's
+released pages will be served from the edge box the same way.
+
+First time on a new computer: copy `deploy/ansible/vars.example.yml` to `vars.yml` and fill it in.
+
+## Moving the old address
+
+1. At Wix, change the `links` CNAME to `links.mountainviewbaptist.church`.
+2. When `dig +short links.mountainviewbaptistchurch.org` shows the edge box, turn on `old_domains` in `vars.yml` and
+   run `make deploy`. Until that finishes the old address shows a certificate error, so do it straight away. Don't
+   turn it on earlier: Caddy can't get the certificate before the DNS moves.
+3. Change the address in the `canonical` and `og:` tags in `public/index.html`, then commit, push and deploy.
+4. Delete the DigitalOcean app.

@@ -1,0 +1,21 @@
+# Managed by links_site (deploy.yml).
+{{ site_domain }} {
+	root * {{ site_dir }}/current
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	}
+	# Browsers check for changes each visit, except the fonts, which don't change.
+	@fonts path /fonts/*.woff2
+	header @fonts Cache-Control "public, max-age=2592000"
+	header ?Cache-Control "no-cache"
+	file_server
+}
+{% for old in old_domains %}
+
+{{ old }} {
+	redir https://{{ site_domain }}{uri} permanent
+}
+{% endfor %}

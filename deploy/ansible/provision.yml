@@ -1,0 +1,53 @@
+# Points site_domain's DNS record at the edge box, then runs deploy.yml. Safe to re-run.
+#
+#   with-do-church make provision
+
+- name: Point DNS at the edge box
+  hosts: localhost
+  gather_facts: false
+  vars_files: [defaults.yml, vars.yml]
+  tasks:
+    - name: Check the account
+      ansible.builtin.include_tasks: tasks/check_account.yml
+
+    - name: Find the edge droplets
+      ansible.builtin.include_tasks: tasks/find_edge.yml
+
+    - name: Look up the DNS record
+      ansible.builtin.uri:
+        url: https://api.digitalocean.com/v2/domains/{{ dns_zone }}/records?name={{ site_domain }}
+        headers: "{{ do_headers }}"
+      register: records
+      check_mode: false
+
+    # Never changes a record that points somewhere else; edge_proxy's repoint does that.
+    - name: Check the name is free or already on an edge box
+      vars:
+        edge_ips: "{{ groups['edge'] | map('extract', hostvars, 'ansible_host') | list }}"
+        found: "{{ records.json.domain_records }}"
+      ansible.builtin.assert:
+        that:
+          - edge_ips | length == 1 or found | length > 0
+          - found | rejectattr('data', 'in', edge_ips) | list | length == 0
+        fail_msg: >-
+          {{ site_domain }}: {{ found | map(attribute='data') | join(', ') or 'no record' }}; edge boxes:
+          {{ edge_ips | join(', ') }}. Sort the record out by hand first.
+        quiet: true
+
+    - name: Add the DNS record
+      ansible.builtin.uri:
+        url: https://api.digitalocean.com/v2/domains/{{ dns_zone }}/records
+        method: POST
+        headers: "{{ do_headers }}"
+        body_format: json
+        body:
+          type: A
+          name: "{{ site_domain | regex_replace('\\.' ~ (dns_zone | regex_escape) ~ '$', '') }}"
+          data: "{{ hostvars[groups['edge'][0]].ansible_host }}"
+          ttl: 300
+        status_code: 201
+      when: records.json.domain_records | length == 0
+      changed_when: true
+
+- name: Deploy the page
+  ansible.builtin.import_playbook: deploy.yml

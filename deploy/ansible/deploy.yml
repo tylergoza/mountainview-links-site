@@ -1,0 +1,117 @@
+# Copies the committed public/ folder to the edge box and serves it with Caddy.
+# Each commit gets its own folder in releases/ and `current` points at the live
+# one. To roll back, check out the older commit and deploy it.
+#
+#   with-do-church make deploy
+
+- name: Pack the page
+  hosts: localhost
+  gather_facts: false
+  vars_files: [defaults.yml, vars.yml]
+  vars:
+    repo_root: "{{ playbook_dir | dirname | dirname }}"
+  tasks:
+    - name: Check the account
+      ansible.builtin.include_tasks: tasks/check_account.yml
+
+    - name: Find the edge droplets
+      ansible.builtin.include_tasks: tasks/find_edge.yml
+
+    - name: Look for uncommitted changes to the page
+      ansible.builtin.command: git -C {{ repo_root }} status --porcelain -- public
+      register: uncommitted
+      changed_when: false
+      check_mode: false
+
+    - name: Stop if there are any
+      ansible.builtin.assert:
+        that: uncommitted.stdout | length == 0
+        fail_msg: "Only committed files are deployed. Commit these first:\n{{ uncommitted.stdout }}"
+        quiet: true
+
+    - name: Look up the commit
+      ansible.builtin.command: git -C {{ repo_root }} log -1 --format=%h --abbrev=10 -- public
+      register: commit
+      changed_when: false
+      check_mode: false
+
+    - name: Make a temporary folder
+      ansible.builtin.tempfile:
+        state: directory
+      register: tmp
+      changed_when: false
+      check_mode: false
+
+    - name: Pack public/
+      ansible.builtin.command: git -C {{ repo_root }} archive --format=tar.gz -o {{ tmp.path }}/public.tar.gz HEAD:public
+      changed_when: false
+      check_mode: false
+
+- name: Serve it from the edge box
+  hosts: edge
+  gather_facts: false
+  vars_files: [defaults.yml, vars.yml]
+  vars:
+    release: "{{ hostvars.localhost.commit.stdout }}"
+  tasks:
+    - name: Create the release folder
+      ansible.builtin.file:
+        path: "{{ site_dir }}/releases/{{ release }}"
+        state: directory
+        mode: "0755"
+
+    - name: Unpack the page
+      ansible.builtin.unarchive:
+        src: "{{ hostvars.localhost.tmp.path }}/public.tar.gz"
+        dest: "{{ site_dir }}/releases/{{ release }}"
+        owner: root
+        group: root
+        mode: u=rwX,go=rX
+        creates: "{{ site_dir }}/releases/{{ release }}/index.html"
+      when: not ansible_check_mode
+
+    # Made beside the old link and renamed over it, so there's never a moment without a page.
+    - name: Look at the live release
+      ansible.builtin.stat:
+        path: "{{ site_dir }}/current"
+      register: current
+
+    - name: Make it live
+      ansible.builtin.shell: >-
+        ln -sfn releases/{{ release }} {{ site_dir }}/next && mv -T {{ site_dir }}/next {{ site_dir }}/current
+      when: not current.stat.exists or current.stat.lnk_target != 'releases/' ~ release
+
+    - name: Install the Caddy site
+      ansible.builtin.template:
+        src: site.caddy.j2
+        dest: /etc/caddy/sites/links.caddy
+        mode: "0644"
+        validate: caddy validate --adapter caddyfile --config %s
+      register: site
+
+    - name: Reload Caddy
+      ansible.builtin.include_tasks: tasks/caddy_reload.yml
+      when: site is changed and not ansible_check_mode
+
+    - name: List releases, newest first
+      ansible.builtin.shell: ls -1t {{ site_dir }}/releases
+      register: releases
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Remove old releases
+      ansible.builtin.file:
+        path: "{{ site_dir }}/releases/{{ item }}"
+        state: absent
+      loop: "{{ (releases.stdout_lines | default([]) | difference([release]))[(keep_releases | int - 1):] }}"
+
+- name: Clean up
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Remove the temporary folder
+      ansible.builtin.file:
+        path: "{{ tmp.path }}"
+        state: absent
+      changed_when: false
+      check_mode: false

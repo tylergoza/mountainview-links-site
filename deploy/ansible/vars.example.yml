@@ -1,0 +1,12 @@
+# Copy to vars.yml (gitignored) and fill in.
+site_domain: links.example.org
+# The domain as added under Networking → Domains in DigitalOcean.
+dns_zone: example.org
+# do_team: My Team
+
+# Once the old name's DNS points at the edge box, add it here and deploy again.
+# old_domains: [links.old-example.org]
+
+# A dedicated deploy key instead of your default ssh setup.
+# ssh_private_key_file: ~/.ssh/my_deploy_key
+# ssh_identity_agent: SSH_AUTH_SOCK
